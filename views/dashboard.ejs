@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>MQTT DASHBOARD</title>
+    <style>
+        body {
+            font-family: Arial;
+            text-align: center;
+            margin-top: 100px;
+
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 80px;
+            height: 40px;
+        }
+
+        .switch input {
+            display: none;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 40px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 32px;
+            width: 32px;
+            left: 4px;
+            bottom: 4px;
+            background: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked+.slider {
+            background-color: #4CAF50;
+        }
+
+        input:checked+.slider:before {
+            transform: translateX(40px);
+        }
+
+        h2 {
+            margin-bottom: 30px;
+        }
+
+        #status {
+            margin-top: 20px;
+            font-size: 20px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="main">
+        <h2>LED Control</h2>
+
+        <label class="switch">
+            <input type="checkbox" id="ledSwitch" onchange="toggleLED()">
+            <span class="slider"></span>
+        </label>
+
+        <div id="status">
+            OFF
+        </div>
+    </div>
+
+    <script>
+
+        async function toggleLED() {
+
+            const state =
+                document.getElementById("ledSwitch").checked
+                    ? "ON"
+                    : "OFF";
+
+            document.getElementById("status")
+                .innerText = state;
+
+            await fetch("/publish", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    topic: "home/led",
+                    message: state
+                })
+            });
+
+        }
+
+    </script>
+
+</body>
+
+</html>
