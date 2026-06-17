@@ -1,3 +1,4 @@
+require('dotenv').config();
 const express = require("express");
 const mqtt = require("mqtt");
 const path = require("path")
@@ -7,9 +8,10 @@ const app = express();
 app.use(express.json());
 app.set("view engine", "ejs");
 
+
 const options = {
-    host: 'broker.emqx.io',
-    port: 1883,
+    host: process.env.HOST,
+    port: process.env.MQTT_PORT,
     protocol: 'mqtt'
     // username:'username'
     // password: 'your password'
@@ -49,8 +51,9 @@ app.post("/publish", (req, res) => {
         message
     });
 });
+const port = process.env.PORT || 3000;
 
-app.listen(3000, () => {
+app.listen(port, () => {
     console.log(
         "Server Running : http://localhost:3000"
     );
