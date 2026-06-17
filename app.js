@@ -24,7 +24,7 @@ mqttClient.on("connect",  () => {
      console.log("MQTT Connected");
 });
 
-mqttClient.on('error',()=>{
+mqttClient.on('error',(error)=>{
     console.log(error);
 })
 
