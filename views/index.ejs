@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>ESP32 Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f5f5f5;
+            padding: 30px;
+        }
+
+        h1 {
+            font-size: 40px;
+            margin-bottom: 30px;
+        }
+
+        /* STATUS */
+
+        .status-box {
+            background: white;
+            padding: 10px;
+            border-radius: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, .1);
+            margin-bottom: 20px;
+            display: inline-block;
+        }
+
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .dot {
+            width: 13px;
+            height: 13px;
+            border-radius: 50%;
+        }
+
+        .online {
+            background: green;
+        }
+
+        .offline {
+            background: red;
+        }
+
+        #deviceStatus {
+            font-size: 17px;
+
+        }
+
+        .online-text {
+            color: green;
+        }
+
+        .offline-text {
+            color: red;
+        }
+
+        .status-msg {
+            margin-top: 5px;
+            color: #666;
+            font-size: 15px;
+        }
+
+        /* CARDS */
+
+        .cards {
+            display: flex;
+            justify-content: center;
+            gap: 50px;
+        }
+
+        .card {
+            width: 400px;
+            height: 350px;
+            background: rgb(255, 255, 255);
+
+            border-radius: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, .1);
+            text-align: center;
+            padding-top: 50px;
+        }
+
+        .power-icon {
+            font-size: 120px;
+            margin-bottom: 50px;
+
+        }
+
+        #powerText {
+            font-size: 50px;
+            margin-top: 20px;
+            font-weight: bold;
+        }
+
+        .on-text {
+            color: green;
+        }
+
+        .off-text {
+            color: gray;
+        }
+
+        .temp-title {
+            font-size: 40px;
+            font-weight: bold;
+        }
+
+        .led-title {
+            font-size: 40px;
+            font-weight: bold;
+        }
+
+        #temperature {
+            margin-top: 90px;
+            font-size: 55px;
+            color: orange;
+            font-weight: bold;
+        }
+
+        .time {
+            text-align: center;
+            margin-top: 50px;
+            font-size: 22px;
+        }
+
+        .power-btn {
+            font-size: 80px;
+            cursor: pointer;
+        }
+
+
+        .poweron {
+            color: green
+        }
+
+        .poweroff {
+            color: gray;
+        }
+
+    </style>
+</head>
+
+<body>
+
+    <h1>ESP32 Dashboard</h1>
+
+    <!-- Device Status -->
+
+    <div class="status-box">
+
+        <div class="status">
+
+            <div id="statusDot" class="dot offline"></div>
+
+            <span id="deviceStatus" class="offline-text">
+                Offline
+            </span>
+
+        </div>
+
+
+    </div>
+
+
+    <!-- Cards -->
+
+    <div class="cards">
+
+        <!-- Power -->
+
+        <div class="card">
+            <div class="led-title">
+                Led Control
+            </div>
+
+            <div id="powerIcon" class="power-icon power-on">
+                <i id="switchIcon" class="fa-solid fa-power-off power-btn poweroff" onclick="toggleLed()"></i>
+            </div>
+
+            <div id="powerText" class="off-text">
+                OFF
+            </div>
+
+        </div>
+
+        <!-- Temperature -->
+
+        <div class="card">
+
+            <div class="temp-title">
+                Temperature
+            </div>
+
+            <div id="temperature">
+                25 °C
+            </div>
+
+        </div>
+
+    </div>
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+
+        const socket = io();
+        socket.on("init-data", (data) => {
+
+            document.getElementById('temperature').innerText = `${data.temperature} °C`;
+
+            if (data.status === "OFFLINE") {
+                setOffline();
+            } else {
+                setOnline();
+            }
+        });
+
+        socket.on("temperature", (temp) => {
+            document.getElementById('temperature').innerText = `${temp} °C`;
+
+        });
+
+        socket.on("status", (status) => {
+            if (status === "OFFLINE") {
+                setOffline();
+            } else {
+                setOnline();
+            }
+        })
+
+      
+        // Device Online
+        function setOnline() {
+
+            document.getElementById("statusDot")
+                .className = "dot online";
+
+            document.getElementById("deviceStatus")
+                .innerText = "Online";
+
+            document.getElementById("deviceStatus")
+                .className = "online-text";
+        }
+
+        // Device Offline
+
+        function setOffline() {
+
+            document.getElementById("statusDot")
+                .className = "dot offline";
+
+            document.getElementById("deviceStatus")
+                .innerText = "Offline";
+
+            document.getElementById("deviceStatus")
+                .className = "offline-text";
+        }
+        let onoffstatus;
+        let state = false;
+        async function toggleLed() {
+
+            if (document.getElementById('switchIcon').click) {
+                state = !state;
+                onoffstatus = state ? "ON" : "OFF";
+            }
+            if (state) {
+                document.getElementById('powerText').className = "on-text";
+                document.getElementById('switchIcon').className = "fa-solid fa-power-off power-btn poweron";
+                document.getElementById('powerText').innerText = onoffstatus;
+            } else {
+                document.getElementById('powerText').className = "off-text";
+                document.getElementById('switchIcon').className = "fa-solid fa-power-off power-btn poweroff";
+                document.getElementById('powerText').innerText = onoffstatus;
+            }
+
+            await fetch("/publish", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    topic: "pintu/home/led",
+                    message: onoffstatus
+                })
+            })
+
+
+        }
+
+
+    </script>
+
+</body>
+
+</html>
