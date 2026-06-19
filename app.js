@@ -2,7 +2,7 @@ require('dotenv').config();
 const express = require("express");
 const mqtt = require("mqtt");
 const http = require('http');
-const {Server} = require('socket.io');
+const { Server } = require('socket.io');
 
 const app = express();
 const server = http.createServer(app);
@@ -18,35 +18,57 @@ const options = {
     // username:'username'
     // password: 'your password'
 }
-
-// MQTT Broker Connection
-const mqttClient = mqtt.connect(options);
-
 let deviceStatus = "OFFLINE";
 let temp = 25;
 let lastseen = 0;
+let ledinfo = "OFF";
+
+// MQTT Broker Connection
+const mqttClient = mqtt.connect(options);
 
 mqttClient.on("connect", () => {
     console.log("MQTT Connected");
     mqttClient.subscribe("pintu/home/status");
     mqttClient.subscribe("pintu/home/temperature");
+    mqttClient.subscribe("pintu/home/led");
 });
+
+mqttClient.on('message', (topic, message) => {
+
+    const msg = message.toString();
+    if (topic === "pintu/home/led") {
+        ledinfo = msg;
+        io.emit("data", ledinfo); // if multiple mobile connect to use
+    }
+    if (topic === "pintu/home/status") {
+        lastseen = Date.now();
+    }
+    if (topic === "pintu/home/temperature") {
+        temp = msg;
+        io.emit("temperature", temp);
+    }
+
+});
+
+io.on("connection", (socket) => {
+    console.log("Dashboard Connected");
+    socket.emit("init-data", {
+        status: deviceStatus,
+        temperature: temp,
+        led: ledinfo
+    });
+});
+
 
 mqttClient.on('error', (error) => {
     console.log(error);
 });
 
-app.get("/",(req,res)=>{
+app.get("/", (req, res) => {
     res.render("index");
 });
 
-// data send to dashboard
-// app.get("/device", (req, res) => {
-//     res.json({
-//         status: deviceStatus,
-//         temperature: temp
-//     });
-// })
+
 
 // Publish API
 app.post("/publish", (req, res) => {
@@ -54,7 +76,7 @@ app.post("/publish", (req, res) => {
     const topic = req.body.topic;
     const message = req.body.message;
 
-    mqttClient.publish(topic, message);
+    mqttClient.publish(topic, message, { retain: true });
 
     console.log(
         `Published -> Topic: ${topic}, Message: ${message}`
@@ -67,39 +89,12 @@ app.post("/publish", (req, res) => {
     });
 });
 
-io.on("connection",(socket) => {
-    console.log("Dashboard Connected");
-
-    socket.emit("init-data",{
-        status : deviceStatus,
-        temperature : temp
-    });
-});
-
-mqttClient.on('message', (topic, message) => {
-
-    const msg = message.toString();
-
-    if (topic === "pintu/home/status") {
-        lastseen = Date.now();
-    }
-
-    if (topic === "pintu/home/temperature") {
-
-        temp = msg;
-
-        io.emit("temperature", temp);
-    }
-
-});
-
-
 setInterval(() => {
 
     const diff = Date.now() - lastseen;
 
     const newStatus =
-        diff > 7000 ? "OFFLINE" : "ONLINE";
+        diff > 3000 ? "OFFLINE" : "ONLINE";
 
     if (newStatus !== deviceStatus) {
 
@@ -108,12 +103,12 @@ setInterval(() => {
         io.emit("status", deviceStatus);
     }
 
-}, 1000);
+}, 500);
 
 
 const port = process.env.PORT || 3000;
-server.listen(port,()=>{
-        console.log(
+server.listen(port, () => {
+    console.log(
         "Server Running : http://localhost:3000"
     );
 

@@ -148,7 +148,6 @@
         .poweroff {
             color: gray;
         }
-
     </style>
 </head>
 
@@ -212,7 +211,8 @@
     </div>
     <script src="/socket.io/socket.io.js"></script>
     <script>
-
+        let onoffstatus;
+        let state = false ;
         const socket = io();
         socket.on("init-data", (data) => {
 
@@ -223,10 +223,37 @@
             } else {
                 setOnline();
             }
+
+            if(data.led === "ON"){
+                state = true ;
+                document.getElementById('powerText').className = "on-text";
+                document.getElementById('switchIcon').className = "fa-solid fa-power-off power-btn poweron";
+                document.getElementById('powerText').innerText = data.led;
+                
+            }else{
+                state = false ;
+                document.getElementById('powerText').className = "off-text";
+                document.getElementById('switchIcon').className = "fa-solid fa-power-off power-btn poweroff";
+                document.getElementById('powerText').innerText = data.led;
+                
+            }
         });
 
         socket.on("temperature", (temp) => {
             document.getElementById('temperature').innerText = `${temp} °C`;
+
+        });
+// if multiple browser me open ho to esko remove comment kare
+        socket.on("data",(ledinfo)=>{
+            if(ledinfo == "ON"){
+                document.getElementById('powerText').className = "on-text";
+                document.getElementById('switchIcon').className = "fa-solid fa-power-off power-btn poweron";
+                document.getElementById('powerText').innerText = ledinfo;
+            }else{
+                document.getElementById('powerText').className = "off-text";
+                document.getElementById('switchIcon').className = "fa-solid fa-power-off power-btn poweroff";
+                document.getElementById('powerText').innerText = ledinfo;
+            }
 
         });
 
@@ -236,9 +263,9 @@
             } else {
                 setOnline();
             }
-        })
+        });
 
-      
+
         // Device Online
         function setOnline() {
 
@@ -265,18 +292,21 @@
             document.getElementById("deviceStatus")
                 .className = "offline-text";
         }
-        let onoffstatus;
-        let state = false;
+
+
+
+
+
         async function toggleLed() {
 
-            if (document.getElementById('switchIcon').click) {
                 state = !state;
                 onoffstatus = state ? "ON" : "OFF";
-            }
+            
             if (state) {
                 document.getElementById('powerText').className = "on-text";
                 document.getElementById('switchIcon').className = "fa-solid fa-power-off power-btn poweron";
                 document.getElementById('powerText').innerText = onoffstatus;
+
             } else {
                 document.getElementById('powerText').className = "off-text";
                 document.getElementById('switchIcon').className = "fa-solid fa-power-off power-btn poweroff";
@@ -296,6 +326,9 @@
 
 
         }
+
+
+
 
 
     </script>
